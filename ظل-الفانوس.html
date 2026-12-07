@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ظِلّ الفانوس</title>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{height:100%;margin:0;background:#02030a;color:#cfe3ff;font-family:Amiri,Tahoma,Arial,sans-serif;overflow:hidden;touch-action:none;user-select:none}
+#w{position:relative;width:min(100vw,calc(100vh*16/9));margin:0 auto;top:50%;transform:translateY(-50%)}
+canvas{width:100%;display:block;background:#02030a}
+.o{position:absolute}
+#hud{top:2%;right:2%;left:2%;display:flex;justify-content:space-between;font-size:clamp(13px,2.4vw,22px);text-shadow:0 0 8px #000}
+#hp{color:#ff5d73;letter-spacing:3px}#ob{color:#9fd3ff;max-width:70%}
+#pb{height:4px;background:#79c8ff;width:0;border-radius:2px;box-shadow:0 0 8px #79c8ff}
+#dl{top:9%;right:6%;left:6%;background:rgba(2,4,14,.82);border:1px solid #2a4468;border-radius:12px;padding:14px 18px;font-size:clamp(15px,2.8vw,26px);line-height:1.8;display:none;box-shadow:0 0 30px #000;min-height:2.2em}
+#dl small{display:block;color:#5f7fa6;font-size:.6em;text-align:left}
+#pr{bottom:30%;width:100%;text-align:center;font-size:clamp(14px,2.6vw,24px);color:#ffd68a;display:none;text-shadow:0 0 10px #000}
+#ov,#en{inset:0;background:rgba(2,3,10,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px;padding:20px}
+#ov h1{font-size:clamp(38px,9vw,92px);margin:0;color:#bfe0ff;text-shadow:0 0 30px #3f8bd6,0 0 60px #1b4f8a;font-weight:700}
+#ov p{margin:0;font-size:clamp(14px,2.6vw,24px);color:#8aa7c9;line-height:1.8}
+#nm{font:inherit;font-size:clamp(16px,3vw,26px);text-align:center;background:#0a1226;color:#e6f1ff;border:1px solid #35557f;border-radius:10px;padding:8px 14px;width:min(70%,320px);user-select:text}
+#lg{font:inherit;font-size:clamp(13px,2.2vw,20px);color:#9fd3ff;background:none;border:1px solid #35557f;border-radius:10px;padding:5px 18px}
+#hn{font-size:clamp(12px,2vw,18px)!important;color:#5f7fa6!important;margin-top:22px!important;animation:none!important;opacity:.6}
+#go{font:inherit;font-size:clamp(16px,3vw,26px);color:#ffd68a;background:none;border:1px solid #6b5a30;border-radius:10px;padding:8px 26px}
+#en{display:none;background:#000;z-index:5;transition:opacity 3s}
+#en p{margin:0;font-size:clamp(18px,3.6vw,34px);color:#bcd4f0;opacity:0;animation:fi 3s forwards;line-height:1.9}
+@keyframes fi{to{opacity:1}}
+#ct{position:fixed;bottom:calc(10px + env(safe-area-inset-bottom,0px));left:10px;right:10px;display:flex;justify-content:space-between;pointer-events:none;direction:ltr}
+#ct div{display:flex;gap:10px;pointer-events:auto}
+#ct button{width:clamp(52px,12vw,76px);height:clamp(52px,12vw,76px);border-radius:50%;border:1px solid #35557f;background:rgba(10,20,40,.55);color:#bfe0ff;font:inherit;font-size:clamp(14px,3vw,20px);touch-action:none}
+#ct button:active{background:rgba(70,130,210,.6)}
+#en p{position:relative;z-index:1}
+#sk{position:absolute;inset:0;width:100%;height:100%;z-index:0}
+#ms{max-width:min(90%,760px);transition:opacity 1.6s;text-shadow:0 0 14px #000,0 0 30px #000}
+#wh{font-size:clamp(14px,2.4vw,22px)!important;color:#ffd68a!important;margin-top:18px!important}
+</style>
+</head>
+<body>
+<div id="w">
+<canvas id="c" width="960" height="540"></canvas>
+<div id="hud" class="o"><div id="ob"></div><div id="hp"></div></div>
+<div class="o" style="top:0;right:0;left:0"><div id="pb"></div></div>
+<div id="pr" class="o"></div>
+<div id="dl" class="o"><span id="tx"></span><small>▼ اضغط للمتابعة</small></div>
+<div id="ov" class="o"><h1 id="h1">ظِلّ الفانوس</h1><p id="sub">الليل هنا لا ينتهي.. وفي آخره اسمٌ ينتظرك</p><input id="nm" maxlength="14" placeholder="اكتب اسمك الحقيقي" autocomplete="off"><button id="go">ابدأ</button><button id="lg">English</button><p id="ctl" style="font-size:clamp(12px,2vw,18px)">الأسهم/A D حركة · مسافة قفز · F نور · E تفاعل (اضغط مطوّلاً) · سماعات أفضل 🎧</p></div>
+<div id="en" class="o"></div>
+</div>
+<div id="ct"><div><button data-k="l">◀</button><button data-k="r">▶</button></div><div><button data-k="f">نور</button><button data-k="e">تفاعل</button><button data-k="j">قفز</button></div></div>
+<script>
+const cv=document.getElementById('c'),g=cv.getContext('2d'),W=960,H=540;
+const dk=document.createElement('canvas');dk.width=W;dk.height=H;const d=dk.getContext('2d');
+const $=i=>document.getElementById(i);
+let LG='ar';const L=(a,e)=>LG=='en'?e:a;
+function applyLang(){const en=LG=='en',D=document.documentElement;D.lang=en?'en':'ar';D.dir=en?'ltr':'rtl';document.title=L('ظِلّ الفانوس','Lantern Shadow');
+$('h1').textContent=L('ظِلّ الفانوس','Lantern Shadow');$('sub').textContent=L('الليل هنا لا ينتهي.. وفي آخره اسمٌ ينتظرك','The night here never ends.. and at its end, a name awaits you');
+$('nm').placeholder=L('اكتب اسمك الحقيقي','Type your real name');$('go').textContent=L('ابدأ','Start');$('lg').textContent=L('English','العربية');
+$('ctl').textContent=L('الأسهم/A D حركة · مسافة قفز · F نور · E تفاعل (اضغط مطوّلاً) · سماعات أفضل 🎧','Arrows/A D move · Space jump · F light · E interact (hold) · headphones recommended 🎧');
+document.querySelector('#dl small').textContent=L('▼ اضغط للمتابعة','▼ tap to continue');
+document.querySelector('[data-k=f]').textContent=L('نور','Light');document.querySelector('[data-k=e]').textContent=L('تفاعل','Use');document.querySelector('[data-k=j]').textContent=L('قفز','Jump')}
+const GY=460,WL=3700,gate=3560,bellX=2950;
+const plats=[{x:1000,w:170,y:370},{x:1850,w:210,y:350},{x:2650,w:170,y:380}];
+const R=(a,b)=>a+Math.random()*(b-a);
+const stars=[...Array(110)].map(()=>({x:R(0,W),y:R(0,300),s:R(.5,1.8),p:R(0,6)}));
+const trees=[...Array(40)].map((_,i)=>({x:i*130+R(0,80),h:R(120,260)}));
+let P,cam=0,stage=0,orbs,lamps,sh,sp=[],dlg=null,t=0,hearts=3,orbN=0,lampN=0,cp=100,pulse=0,pfx=0,inv=0,over=true,started=false,shake=0,killed=0,fin=0,ph=0,cand=0,letgo=0,NAME='';
+const keys={};let AC=null,mg=null;
+function snd(f,dur,v){if(!AC)return;const o=AC.createOscillator(),n=AC.createGain();o.frequency.value=f;o.type='sine';n.gain.value=v||.15;n.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+dur);o.connect(n).connect(AC.destination);o.start();o.stop(AC.currentTime+dur)}
+function drone(){try{AC=new AudioContext();mg=AC.createGain();mg.connect(AC.destination);[55,82.4,110.5].forEach(f=>{const o=AC.createOscillator(),n=AC.createGain();o.frequency.value=f;o.type='sine';n.gain.value=.035;o.connect(n).connect(mg);o.start()});sea()}catch(e){}}
+function sea(){const len=AC.sampleRate*4,b=AC.createBuffer(1,len,AC.sampleRate),dt=b.getChannelData(0);let l=0;for(let i=0;i<len;i++){l=(l+.02*(Math.random()*2-1))/1.02;dt[i]=l*3.5}
+const s=AC.createBufferSource();s.buffer=b;s.loop=true;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=520;f.Q.value=.7;const gn=AC.createGain();gn.gain.value=.09;
+const a=AC.createOscillator();a.frequency.value=.11;const ad=AC.createGain();ad.gain.value=.07;a.connect(ad);ad.connect(gn.gain);
+const c=AC.createOscillator();c.frequency.value=.11;const cd=AC.createGain();cd.gain.value=320;c.connect(cd);cd.connect(f.frequency);
+s.connect(f).connect(gn).connect(mg);s.start();a.start();c.start()}
+function init(){P={x:100,y:GY,vx:0,vy:0,f:1,on:true};orbs=[700,1500,2300].map((x,i)=>({x,y:i==1?GY-170:GY-70,got:false}));lamps=[1250,1950,2550].map(x=>({x,p:0,on:false}));sh=[];hearts=3;orbN=0;lampN=0;stage=0;cp=100;cam=0;killed=0}
+function say(lines,cb){dlg={l:lines,i:0,s:0,cb};$('dl').style.display='block'}
+function adv(){if(!dlg)return;const L=dlg.l[dlg.i];if(dlg.s<L.length){dlg.s=L.length;return}dlg.i++;dlg.s=0;if(dlg.i>=dlg.l.length){const c=dlg.cb;dlg=null;$('dl').style.display='none';c&&c()}}
+function begin(){if(started)return;started=true;over=false;NAME=($('nm').value.trim()||L('صديقي','friend'));window.T0=Date.now();$('ov').style.display='none';drone();init();
+say(L(['الليل هنا لا ينتهي. وأنتَ لا تتذكر كيف جئت.','اجمع الهمسات.. ربما تعرف من أنت.'],['The night here never ends. And you do not remember how you came.','Gather the whispers.. perhaps you will learn who you are.']),()=>stage=1)}
+function hit(){if(inv>0)return;hearts--;inv=100;shake=12;snd(70,.6,.3);P.vx=-P.f*8;
+if(hearts<=0)say(L(['سقطتَ.. لكن الفانوس لم ينطفئ.'],['You fell.. but the lantern did not go out.']),()=>{P.x=cp;P.y=GY;hearts=3;sh=[]})}
+const zone=x=>lamps.some(l=>l.on&&Math.abs(l.x-x)<150);
+function up(){t++;if(inv>0)inv--;if(pulse>0)pulse--;if(pfx>0)pfx--;if(shake>0)shake--;
+sp.forEach(s=>{s.l--;s.y-=.4});sp=sp.filter(s=>s.l>0);
+if(dlg){const L=dlg.l[dlg.i];if(dlg.s<L.length){dlg.s+=.8;$('tx').textContent=L.slice(0,Math.floor(dlg.s))}else $('tx').textContent=L;if(fin==1&&ph==1&&dlg.i>=1&&cand>0)cand=Math.max(0,cand-.03);return}
+if(over)return;
+if(fin){$('pr').style.display=fin==3?'block':'none';$('pr').textContent=L('اضغط مطوّلاً على «تفاعل» لتترك الفانوس','Hold «Use» to let go of the lantern');
+if(fin==3){if(keys.e){letgo+=1/260;if(t%30==0)snd(200-letgo*100,1.2,.05);if(mg)mg.gain.value=Math.max(0,1-letgo)}else{letgo=Math.max(0,letgo-.012);if(mg)mg.gain.value=Math.max(0,1-letgo)}
+if(letgo>=1){fin=4;endScene()}}return}
+const ax=(keys.l?-1:0)+(keys.r?1:0);if(inv<80)P.vx=ax*3.3;if(ax)P.f=ax;
+if(keys.j&&P.on){P.vy=-12.5;P.on=false}
+P.vy+=.62;P.x+=P.vx;P.y+=P.vy;P.x=Math.max(20,Math.min(WL-20,P.x));P.on=false;
+if(P.y>=GY){P.y=GY;P.vy=0;P.on=true}
+for(const p of plats)if(P.vy>=0&&P.x>p.x-8&&P.x<p.x+p.w+8&&P.y>=p.y&&P.y-P.vy<=p.y+3){P.y=p.y;P.vy=0;P.on=true}
+cam=Math.max(0,Math.min(WL-W,P.x-W/2));
+const wt=L([['«صوت أمي وهي تناديني للعشاء..»'],['«يدٌ صغيرة أمسكت يدي.. ثم ذابت.»'],['«قالوا لي: لا تذهب. ذهبتُ.»','المصابيح الثلاثة على الطريق مطفأة. أشعلها بالبقاء بجانبها.']],[['«My mother\'s voice, calling me to dinner..»'],['«A small hand held mine.. then melted away.»'],['«They told me: do not go. I went.»','The three lamps along the road are out. Light them by staying beside them.']]);
+orbs.forEach((o,i)=>{if(!o.got&&Math.abs(P.x-o.x)<42&&Math.abs(P.y-40-o.y)<80){o.got=true;orbN++;cp=o.x-60;snd(520+i*90,2,.2);snd(260,3,.1);say(wt[i],()=>{if(orbN==3)stage=2})}});
+let msg='';
+if(stage==2)for(const l of lamps)if(!l.on&&Math.abs(P.x-l.x)<55){msg=L('اضغط مطوّلاً E / تفاعل للبقاء بجانبه','Hold E / Use to stay beside it');if(keys.e){l.p+=1/100;if(l.p>=1){l.on=true;lampN++;cp=l.x-60;snd(392,3,.2);shake=10;if(lampN==3)say(L(['الجرس القديم ينتظر في آخر الطريق. اقرعه.'],['The old bell waits at the end of the road. Ring it.']),()=>stage=3)}}else l.p=Math.max(0,l.p-.02)}
+const nb=stage==3&&Math.abs(P.x-bellX)<80;if(nb)msg=L('اضغط E / تفاعل لقرع الجرس','Press E / Use to ring the bell');
+$('pr').style.display=msg?'block':'none';$('pr').textContent=msg;
+if(nb&&keys.e){stage=4;snd(98,5,.4);snd(147,4,.2);shake=40;say(L(['دونغ..','الظلال استيقظت. اركض إلى البوابة!'],['Dong..','The shadows have awakened. Run to the gate!']))}
+if(stage==4&&P.x>gate-50&&!fin)endSeq();
+if(stage>=1){const st=Math.min(3,stage),mx=2+st*2;if(t%Math.max(55,170-st*35)==0&&sh.length<mx){const s=Math.random()<.5?-1:1;let x=P.x+s*R(520,700);if(x<300||x>WL-200)x=P.x-s*600;if(x>300&&x<WL-100&&!zone(x))sh.push({x,sp:.9+st*.3+R(0,.4),b:R(0,6)})}}
+for(const s of sh){const dir=Math.sign(P.x-s.x),nx=s.x+dir*s.sp;if(!(zone(nx)&&!zone(s.x))&&!(zone(s.x)&&zone(P.x)&&false))s.x=zone(nx)&&zone(s.x)?s.x:nx;if(Math.abs(P.x-s.x)<24&&P.y>GY-52&&!zone(P.x))hit()}
+if(keys.f&&pulse<=0&&!dlg){pulse=130;pfx=34;shake=8;snd(880,1.2,.12);sh=sh.filter(s=>{if(Math.abs(s.x-P.x)<=260)return true;killed++;snd(R(150,260),1.6,.07);sp.push({x:s.x,y:GY-40,l:90});return false})}
+$('pb').style.width=(pulse>0?(1-pulse/130)*100:100)+'%'}
+function endSeq(){fin=1;ph=0;cand=Math.min(killed,14);sh=[];snd(330,6,.2);
+say(L(['على البوابة اسمٌ منقوش بحروفٍ باهتة: «'+NAME+'»','هذا ليس اسمي.. هذا اسمك أنت. الذي أمام الشاشة.'],['On the gate, a name is carved in faded letters: «'+NAME+'»','This is not my name.. it is yours. The one in front of the screen.']),()=>{ph=1;
+say(killed?L(['الظلال ما كانت تطاردك. كانت تركض لتحضنك.','ما نقص من قلبك كان الدفء الذي لم تعطه لهم.','وأنتَ أطفأتَ منهم '+killed+'..'],['The shadows were never chasing you. They were running to hug you.','What your heart lacked was the warmth you never gave them.','And you put out '+killed+' of them..']):L(['الظلال ما كانت تطاردك. كانت تركض لتحضنك.','وأنتَ لم تؤذِ أحداً منهم. كانوا ينتظرونك كلهم.'],['The shadows were never chasing you. They were running to hug you.','And you hurt none of them. They were all waiting for you.']),()=>{ph=2;
+say(L(['والفانوس.. ما كان روحي.','كان وقتك. كل دقيقة وقفتَ فيها هنا احترقت من عمرك أنت.','أنا لا أتعب. أنت من يتعب.','شكراً لأنك مشيتَ معي. الآن دورك لتعود.'],['And the lantern.. was never my soul.','It was your time. Every minute you stood here burned from your life.','I never tire. You do.','Thank you for walking with me. Now it is your turn to go back.']),()=>{fin=3})})})}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function sky(e){const c=document.createElement('canvas');c.id='sk';c.width=e.clientWidth||960;c.height=e.clientHeight||540;e.prepend(c);const k=c.getContext('2d'),w=c.width,h=c.height;
+const st=[...Array(170)].map(()=>({x:R(0,w),y:R(0,h),s:R(.5,2),p:R(0,6)})),ss=[];let n=0;
+window.shoot=(x,y)=>{const a=R(.35,.6);ss.push({x:x??R(w*.2,w),y:y??R(0,h*.4),vx:-Math.cos(a)*14,vy:Math.sin(a)*14,l:1})};
+(function f(){n++;k.clearRect(0,0,w,h);
+k.save();k.translate(w/2,h/2);k.rotate(-.5);const bg=k.createLinearGradient(0,-h*.25,0,h*.25);bg.addColorStop(0,'rgba(100,140,255,0)');bg.addColorStop(.5,'rgba(140,170,255,.14)');bg.addColorStop(1,'rgba(100,140,255,0)');k.fillStyle=bg;k.fillRect(-w,-h*.25,w*2,h*.5);k.restore();
+for(const q of st){k.globalAlpha=.25+.75*Math.abs(Math.sin(n/55+q.p));k.fillStyle='#d6e8ff';k.fillRect(q.x,q.y,q.s,q.s)}k.globalAlpha=1;
+const mx=w*.84,my=h*.18,mr=Math.min(w,h)*.06;k.save();k.shadowColor='#8fc4ff';k.shadowBlur=40;k.fillStyle='#e4efff';k.beginPath();k.arc(mx,my,mr,0,7);k.fill();k.restore();k.fillStyle='#000';k.beginPath();k.arc(mx+mr*.4,my-mr*.2,mr*.9,0,7);k.fill();
+if(n%260==120)shoot();
+for(let i=ss.length-1;i>=0;i--){const m=ss[i];m.x+=m.vx;m.y+=m.vy;m.l-=.014;if(m.l<=0){ss.splice(i,1);continue}
+const g2=k.createLinearGradient(m.x,m.y,m.x-m.vx*7,m.y-m.vy*7);g2.addColorStop(0,'rgba(255,255,255,'+m.l+')');g2.addColorStop(1,'rgba(255,255,255,0)');k.strokeStyle=g2;k.lineWidth=2.2;k.beginPath();k.moveTo(m.x,m.y);k.lineTo(m.x-m.vx*7,m.y-m.vy*7);k.stroke()}
+requestAnimationFrame(f)})()}
+function pages(e,arr,done){let i=0,busy=true;const p=document.createElement('p');p.id='ms';p.style.animation='none';p.style.opacity=0;p.style.whiteSpace='pre-line';e.appendChild(p);
+const hn=document.createElement('p');hn.id='hn';hn.textContent=L('▼ اضغط للمتابعة','▼ tap to continue');hn.style.opacity=0;e.appendChild(hn);e.style.cursor='pointer';
+const show=async()=>{p.style.opacity=0;hn.style.opacity=0;await sleep(i?900:2200);p.textContent=arr[i];void p.offsetWidth;p.style.opacity=1;await sleep(900);hn.style.opacity=(i>=arr.length-1&&!done)?0:.6;busy=false};
+e.onclick=async ev=>{if(i>=arr.length-1&&!done&&!busy&&window.shoot){const r=e.getBoundingClientRect();shoot(ev.clientX-r.left,ev.clientY-r.top);return}if(busy)return;if(i>=arr.length-1){if(done){busy=true;p.style.opacity=0;hn.style.opacity=0;await sleep(1000);done(p,hn);busy=false}return}busy=true;i++;show()};show()}
+function endScene(){const e=$('en');e.style.display='flex';$('ct').style.display='none';const D=new Date(),h=D.getHours(),tm=D.toLocaleTimeString(L('ar','en-US'),{hour:'2-digit',minute:'2-digit'}),mn=Math.max(1,Math.round((Date.now()-window.T0)/60000));
+const night=h>=17||h<5,N=NAME;
+const A=[L('الساعة الآن '+tm+'.','It is now '+tm+'.'),L('مشيتَ معي '+mn+' دقيقة.. في ليلٍ ليس ليلي. ليلك أنت.','You walked with me '+mn+' minutes.. through a night that is not mine. It is yours.'),
+killed?L('الظلال التي أطفأتَها كانت '+killed+'.. لكن في حياتك أشخاصٌ حقيقيون ينتظرون منك كلمة.','The shadows you put out: '+killed+'.. But there are real people in your life waiting for a word from you.'):L('لم تشعل شيئًا.. لكن في حياتك أشخاصٌ حقيقيون ينتظرون منك كلمة.','You lit nothing.. But there are real people in your life waiting for a word from you.'),
+L('اختر شخصاً يحبك، وقل له: اشتقتُ إليك.','Pick someone who loves you, and tell them: I miss you.')];
+if(night)sky(e);
+if(!night){A.push(h<12?L('صباحٌ جميل ينتظرك في الخارج يا '+N+'.. اشرب شيئاً دافئاً، وخذ نفساً عميقاً مع أول شعاعٍ للشمس.','A beautiful morning awaits you outside, '+N+'.. have something warm, and take a deep breath with the first ray of sun.'):L('نهارك ما زال مفتوحاً لك يا '+N+'.. اخرج وتمشَّ قليلاً، وامنح يومك فرصةً يستحقها.','Your day is still open to you, '+N+'.. step out, walk a little, and give your day the chance it deserves.'));pages(e,A);return}
+const S=L(['ولا تكن حزينًا ثم ترمي التهمة على الليل.','فكما هنالك ظلام، هنالك نجومٌ وقمرٌ ومجرّات.\nأحزانك بسببك أنت، لا بسبب الليل.','كلُّنا في هذه الحياة لدينا أزماتنا ومشاكلنا، ونختلف في حجمها:\nفهناك من تبكي لأنها فقدت طفلها بصاروخٍ معدنيٍّ واحدٍ حقير،\nوهناك طفلٌ يبكي لأنه لم ينل قطعة الشوكولاتة التي يريدها.','والمشترك؟\nكلهم يبكون، كلهم حزينون،\nوكلهم يظنون أن هذه نهاية حياتهم.. وبداية موتهم.','ثم يفاجئهم الله بعِوَضٍ جميل:\nطفلٌ يُرزقون به، أو جنّةٌ تنتظرهم،\nأو أبٌ يفاجئ ذلك الطفل بصندوق شوكولاتة ضخم،\nأو رسالةٌ من لعبةٍ بسيطة إليك يا '+N+'.','فأطفئ الأغنية الحزينة، وانسَ ما حدث.','واذهب إلى عائلتك لا تُهمِلهم، أو إلى أصدقائك،\nأو حتى اخلُ بنفسك.. اخرج وتنزّه واستمتع.','واشعر بقيمة هذا اليوم..\nوكأنه يومك الأخير.'],
+['And do not be sad and then throw the blame on the night.','Just as there is darkness, there are stars, a moon, and galaxies.\nYour sorrows are because of you, not the night.','All of us in this life have our crises and problems, and they differ in size:\nthere is one who weeps because she lost her child to a single, vile metal missile,\nand there is a child who weeps because he did not get the piece of chocolate he wanted.','And what do they share?\nAll of them cry, all of them are sad,\nand all of them think this is the end of their life.. and the beginning of their death.','Then God surprises them with a beautiful compensation:\na child they are blessed with, or paradise awaiting them,\nor a father surprising that child with a huge box of chocolate,\nor a message from a simple little game, to you, '+N+'.','So turn off the sad song, and forget what happened.','And go to your family, do not neglect them, or to your friends,\nor even be alone with yourself.. go out, take a walk and enjoy.','And feel the value of this day..\nas if it were your last.']);
+pages(e,A.concat(S))}
+function draw(){const ox=shake?R(-3,3)*shake/6:0;g.save();g.translate(ox,0);
+let gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#050a1f');gr.addColorStop(1,'#101a38');g.fillStyle=gr;g.fillRect(0,0,W,H);
+for(const s of stars){g.globalAlpha=.4+.6*Math.abs(Math.sin(t/50+s.p));g.fillStyle='#cfe6ff';g.fillRect((s.x-cam*.05+W)%W,s.y,s.s,s.s)}g.globalAlpha=1;
+g.fillStyle='#d8e8ff';g.shadowColor='#8fc4ff';g.shadowBlur=50;g.beginPath();g.arc(760,100,36,0,7);g.fill();g.shadowBlur=0;g.fillStyle='#050a1f';g.beginPath();g.arc(774,92,32,0,7);g.fill();
+g.strokeStyle='#04070f';g.fillStyle='#04070f';
+for(const r of trees){const x=r.x-cam*.5;if(x<-100||x>W+100)continue;g.lineWidth=8;g.beginPath();g.moveTo(x,GY);g.lineTo(x+4,GY-r.h);g.stroke();g.lineWidth=3;for(let k=1;k<4;k++){const y=GY-r.h*k/4.2;g.beginPath();g.moveTo(x+2,y);g.lineTo(x+(k%2?-1:1)*(40-k*6),y-30);g.stroke()}}
+g.fillStyle='#070d1c';g.fillRect(0,GY,W,H-GY);g.fillStyle='#0d1730';g.fillRect(0,GY,W,3);
+g.save();g.translate(-cam,0);
+for(const p of plats){g.fillStyle='#0b1428';g.fillRect(p.x,p.y,p.w,16);g.fillStyle='#16284a';g.fillRect(p.x,p.y,p.w,3)}
+for(const l of lamps){g.fillStyle='#04070f';g.fillRect(l.x-3,GY-120,6,120);g.fillRect(l.x-14,GY-134,28,16)}
+g.fillStyle='#04070f';g.fillRect(bellX-6,GY-190,12,190);g.fillRect(bellX-60,GY-190,120,8);g.beginPath();g.moveTo(bellX-30,GY-182);g.lineTo(bellX-42,GY-120);g.lineTo(bellX+42,GY-120);g.lineTo(bellX+30,GY-182);g.fill();
+g.fillRect(gate-70,GY-230,24,230);g.fillRect(gate+46,GY-230,24,230);g.beginPath();g.arc(gate,GY-230,70,Math.PI,0);g.lineWidth=24;g.strokeStyle='#04070f';g.stroke();
+for(let i=0;i<14;i++)if(i<Math.ceil(cand)){g.fillStyle='#d9d2b8';g.fillRect(gate-230+i*26,GY-22,8,22)}
+for(const s of sh){const y=GY-30+Math.sin(t/12+s.b)*6;g.fillStyle='#000';g.beginPath();g.ellipse(s.x,y,22,36,0,0,7);g.fill();for(let k=-2;k<=2;k++){g.beginPath();g.moveTo(s.x+k*9-5,y+30);g.lineTo(s.x+k*9,y+52+Math.sin(t/8+k)*5);g.lineTo(s.x+k*9+5,y+30);g.fill()}}
+const bob=Math.abs(P.vx)>0&&P.on?Math.sin(t/4)*2:0,x=P.x,y=P.y+bob,fr=fin>=1;
+if(inv%8<5){g.fillStyle='#1b2a4a';g.beginPath();g.moveTo(x-14*P.f,y);g.lineTo(x,y-46);g.lineTo(x+14*P.f,y);g.closePath();g.fill();g.fillStyle='#e8f1ff';g.beginPath();g.arc(x,y-52,10,0,7);g.fill();g.fillStyle='#000';
+if(fr){g.fillRect(x-5,y-55,2,5);g.fillRect(x+3,y-55,2,5);g.strokeStyle='#000';g.lineWidth=1.5;g.beginPath();g.arc(x,y-51,4,.2,Math.PI-.2);g.stroke();if(fin>=3){g.fillStyle='#9cf';g.fillRect(x+5,y-49+(t%40)/5,2,3)}}else{g.fillRect(x+P.f*2-1,y-55,2,5);g.fillRect(x+P.f*6,y-55,2,5)}
+g.strokeStyle='#445';g.lineWidth=2;g.beginPath();g.moveTo(x+P.f*10,y-36);g.lineTo(x+P.f*20,y-30);g.stroke();g.fillStyle='#ffcf6a';g.shadowColor='#ffb84a';g.shadowBlur=18;g.fillRect(x+P.f*20-4,y-30,8,11);g.shadowBlur=0}
+g.restore();
+d.globalCompositeOperation='source-over';d.clearRect(0,0,W,H);d.fillStyle='rgba(2,4,14,.95)';d.fillRect(0,0,W,H);d.globalCompositeOperation='destination-out';
+const hole=(cx,cy,r)=>{const q=d.createRadialGradient(cx,cy,5,cx,cy,r);q.addColorStop(0,'rgba(0,0,0,1)');q.addColorStop(.55,'rgba(0,0,0,.75)');q.addColorStop(1,'rgba(0,0,0,0)');d.fillStyle=q;d.fillRect(cx-r,cy-r,r*2,r*2)};
+const r=((inv>0?190:220)+Math.sin(t/9)*9+Math.sin(t/3.1)*3+pfx*9)*(1-letgo*.96),cx=P.x-cam,cy=P.y-34;hole(cx,cy,r);
+for(const l of lamps)if(l.on)hole(l.x-cam,GY-120,190+Math.sin(t/11)*6);
+g.drawImage(dk,0,0);
+g.globalCompositeOperation='lighter';
+const glow=(x,y,rad,c)=>{const q=g.createRadialGradient(x,y,0,x,y,rad);q.addColorStop(0,c);q.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=q;g.fillRect(x-rad,y-rad,rad*2,rad*2)};
+for(const o of orbs)if(!o.got)glow(o.x-cam,o.y+Math.sin(t/20)*6,46+Math.sin(t/10)*6,'rgba(120,210,255,.85)');
+for(const l of lamps){if(l.on)glow(l.x-cam,GY-126,70,'rgba(255,200,110,.8)');else{glow(l.x-cam,GY-126,18+l.p*50,'rgba(120,170,255,'+(.3+l.p*.5)+')')}}
+if(stage==3)glow(bellX-cam,GY-140,80,'rgba(255,200,110,.45)');
+if(stage>=4)glow(gate-cam,GY-100,120+Math.sin(t/12)*14,'rgba(255,230,160,.4)');
+for(let i=0;i<14;i++)if(i<Math.ceil(cand)){const a=i+1>cand?(cand%1):1;glow(gate-230+i*26+4-cam,GY-30,22,'rgba(255,190,100,'+(.55*a)+')')}
+for(const s of sp)glow(s.x-cam,s.y,16,'rgba(255,200,130,'+s.l/110+')');
+if(pfx>0){g.strokeStyle='rgba(150,220,255,'+pfx/34+')';g.lineWidth=4;g.beginPath();g.arc(cx,cy,(34-pfx)*9,0,7);g.stroke()}
+g.globalCompositeOperation='source-over';
+for(const s of sh){const y=GY-34+Math.sin(t/12+s.b)*6,ex=s.x-cam,near=Math.abs(P.x-s.x)<230;g.fillStyle='#fff';g.shadowColor='#9cf';g.shadowBlur=8;g.fillRect(ex-9,y-8+(near?2:0),5,near?6:8);g.fillRect(ex+4,y-8+(near?2:0),5,near?6:8);g.shadowBlur=0;if(near){g.fillStyle='#8cf';const k=(t+s.b*9)%36;g.fillRect(ex-8,y+k/3,2,3);g.fillRect(ex+6,y+((k+18)%36)/3,2,3)}}
+g.restore();
+$('hp').textContent='♥'.repeat(Math.max(0,hearts));
+$('ob').textContent=fin?'':['',L('اجمع الهمسات (','Gather the whispers (')+orbN+'/3)',L('أشعل المصابيح بالبقاء بجانبها (','Light the lamps by staying beside them (')+lampN+'/3)',L('اقرع الجرس القديم','Ring the old bell'),L('اركض إلى البوابة!','Run to the gate!')][stage]||''}
+function loop(){up();draw();requestAnimationFrame(loop)}
+init();loop();
+$('go').onclick=begin;$('lg').onclick=()=>{LG=LG=='ar'?'en':'ar';applyLang()};applyLang();$('dl').onclick=adv;
+const KM={ArrowLeft:'l',a:'l',ArrowRight:'r',d:'r',' ':'j',ArrowUp:'j',w:'j',e:'e',f:'f'};
+addEventListener('keydown',e=>{if(!started){if(e.key=='Enter')begin();return}
+if(dlg&&(e.key=='Enter'||e.key==' ')){adv();e.preventDefault();return}
+const m=KM[e.key];if(m){keys[m]=1;e.preventDefault()}});
+addEventListener('keyup',e=>{const m=KM[e.key];if(m)keys[m]=0});
+document.querySelectorAll('#ct button').forEach(b=>{const k=b.dataset.k;b.addEventListener('pointerdown',e=>{e.preventDefault();if(dlg&&k=='j'){adv();return}keys[k]=1});['pointerup','pointerleave','pointercancel'].forEach(n=>b.addEventListener(n,()=>keys[k]=0))});
+</script>
+</body>
+</html>
